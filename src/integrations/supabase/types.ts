@@ -25,6 +25,7 @@ export type Database = {
           points_required: number | null
           rarity: Database["public"]["Enums"]["rarity_type"] | null
         }
+        ComputedFields: never
         Insert: {
           badge_icon?: string | null
           category?: string | null
@@ -57,6 +58,7 @@ export type Database = {
           target_id: string | null
           target_table: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_user_id: string
@@ -87,6 +89,7 @@ export type Database = {
           session_type: Database["public"]["Enums"]["session_type"] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           context_data?: Json | null
           created_at?: string | null
@@ -113,28 +116,29 @@ export type Database = {
           created_at: string
           expires_at: string
           function_name: string
-          payload: Json
+          payload: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
           created_at?: string
           expires_at: string
           function_name: string
-          payload: Json
+          payload: NonNullable<Json>
         }
         Update: {
           cache_key?: string
           created_at?: string
           expires_at?: string
           function_name?: string
-          payload?: Json
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
       astro_charts: {
         Row: {
           cache_key: string
-          chart: Json
+          chart: NonNullable<Json>
           computed_with: string | null
           created_at: string
           dashas: Json | null
@@ -149,9 +153,10 @@ export type Database = {
           user_id: string | null
           yogas: Json | null
         }
+        ComputedFields: never
         Insert: {
           cache_key: string
-          chart: Json
+          chart: NonNullable<Json>
           computed_with?: string | null
           created_at?: string
           dashas?: Json | null
@@ -168,7 +173,7 @@ export type Database = {
         }
         Update: {
           cache_key?: string
-          chart?: Json
+          chart?: NonNullable<Json>
           computed_with?: string | null
           created_at?: string
           dashas?: Json | null
@@ -202,6 +207,7 @@ export type Database = {
           user_id: string
           yogas: Json | null
         }
+        ComputedFields: never
         Insert: {
           chart_hash?: string | null
           created_at?: string | null
@@ -252,6 +258,7 @@ export type Database = {
           total_checked: number
           trigger_kind: string
         }
+        ComputedFields: never
         Insert: {
           broken_count?: number
           details?: Json | null
@@ -310,6 +317,7 @@ export type Database = {
           updated_at: string | null
           url_status: string | null
         }
+        ComputedFields: never
         Insert: {
           artist?: string | null
           associated_deity?: string | null
@@ -366,7 +374,7 @@ export type Database = {
         Row: {
           attempt: number
           created_at: string
-          detail: Json
+          detail: NonNullable<Json>
           event_type: string
           id: string
           outcome: string | null
@@ -375,10 +383,11 @@ export type Database = {
           user_id: string | null
           was_online: boolean | null
         }
+        ComputedFields: never
         Insert: {
           attempt?: number
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           event_type: string
           id?: string
           outcome?: string | null
@@ -390,7 +399,7 @@ export type Database = {
         Update: {
           attempt?: number
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           event_type?: string
           id?: string
           outcome?: string | null
@@ -418,6 +427,7 @@ export type Database = {
           video_url: string
           views_count: number | null
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean | null
           category?: string | null
@@ -469,6 +479,7 @@ export type Database = {
           time: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           date: string
@@ -519,6 +530,7 @@ export type Database = {
           user_id: string
           visibility: Database["public"]["Enums"]["visibility_type"] | null
         }
+        ComputedFields: never
         Insert: {
           comments_count?: number | null
           content: string
@@ -565,6 +577,7 @@ export type Database = {
           target_count: number | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           active_date?: string | null
           challenge_type?: string
@@ -607,6 +620,7 @@ export type Database = {
           puja_items: Json | null
           story: string | null
         }
+        ComputedFields: never
         Insert: {
           benefits?: string | null
           color?: string | null
@@ -648,6 +662,7 @@ export type Database = {
           topic: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           confidence_score?: number | null
           conversation_type?: string | null
@@ -678,21 +693,22 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
-          prediction_data: Json
+          prediction_data: NonNullable<Json>
           prediction_date: string
           rashi_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
-          prediction_data: Json
+          prediction_data: NonNullable<Json>
           prediction_date?: string
           rashi_name: string
         }
         Update: {
           created_at?: string | null
           id?: string
-          prediction_data?: Json
+          prediction_data?: NonNullable<Json>
           prediction_date?: string
           rashi_name?: string
         }
@@ -713,6 +729,7 @@ export type Database = {
           trigger_kind: string
           updated_count: number
         }
+        ComputedFields: never
         Insert: {
           duration_ms?: number | null
           error_count?: number
@@ -750,6 +767,7 @@ export type Database = {
           purpose: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -784,6 +802,7 @@ export type Database = {
           total_score: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_analysis?: string | null
           created_at?: string | null
@@ -837,6 +856,7 @@ export type Database = {
           target_count: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean | null
           count?: number
@@ -878,6 +898,7 @@ export type Database = {
           pronunciation: string | null
           repetitions: number | null
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           benefits?: string | null
@@ -919,6 +940,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           data?: Json | null
@@ -963,6 +985,7 @@ export type Database = {
           soul_number: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_version?: string | null
           birth_number?: number | null
@@ -1022,6 +1045,7 @@ export type Database = {
           session_ms: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avg_confidence?: number
           created_at?: string
@@ -1054,7 +1078,7 @@ export type Database = {
       }
       palm_reading_history: {
         Row: {
-          analysis: Json
+          analysis: NonNullable<Json>
           created_at: string | null
           id: string
           is_shared: boolean | null
@@ -1065,8 +1089,9 @@ export type Database = {
           user_id: string
           user_name: string | null
         }
+        ComputedFields: never
         Insert: {
-          analysis: Json
+          analysis: NonNullable<Json>
           created_at?: string | null
           id?: string
           is_shared?: boolean | null
@@ -1078,7 +1103,7 @@ export type Database = {
           user_name?: string | null
         }
         Update: {
-          analysis?: Json
+          analysis?: NonNullable<Json>
           created_at?: string | null
           id?: string
           is_shared?: boolean | null
@@ -1102,6 +1127,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -1134,6 +1160,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -1176,6 +1203,7 @@ export type Database = {
           post_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1215,6 +1243,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -1265,6 +1294,7 @@ export type Database = {
           suite: string
           test_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: Json | null
@@ -1311,6 +1341,7 @@ export type Database = {
           trigger_kind: string
           triggered_by: string | null
         }
+        ComputedFields: never
         Insert: {
           duration_ms?: number | null
           failed?: number
@@ -1350,6 +1381,7 @@ export type Database = {
           referrer_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string | null
@@ -1391,6 +1423,7 @@ export type Database = {
           tradition: string | null
           verified: boolean | null
         }
+        ComputedFields: never
         Insert: {
           ai_model_fine_tuned?: boolean | null
           audio_samples?: Json | null
@@ -1441,6 +1474,7 @@ export type Database = {
           title: string
           verse_count: number | null
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           chapter_number: number
@@ -1492,6 +1526,7 @@ export type Database = {
           tradition: string | null
           type: Database["public"]["Enums"]["scripture_type"] | null
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           author?: string | null
@@ -1536,21 +1571,22 @@ export type Database = {
           key: string
           updated_at: string | null
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           is_public?: boolean
           key: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           is_public?: boolean
           key?: string
           updated_at?: string | null
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1577,6 +1613,7 @@ export type Database = {
           title: string | null
           transcript: string | null
         }
+        ComputedFields: never
         Insert: {
           audio_pronunciation?: string | null
           category: Database["public"]["Enums"]["content_category"]
@@ -1639,6 +1676,7 @@ export type Database = {
           source_references: Json | null
           verified_by_scholar: boolean | null
         }
+        ComputedFields: never
         Insert: {
           ai_generated?: boolean | null
           answer: string
@@ -1687,6 +1725,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievements?: Json | null
           badges?: Json | null
@@ -1730,6 +1769,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           expires_at?: string | null
@@ -1765,7 +1805,7 @@ export type Database = {
           id: string
           image_urls: Json | null
           live_darshan_url: string | null
-          location: Json
+          location: NonNullable<Json>
           name: string
           primary_deity: string | null
           rating: number | null
@@ -1775,6 +1815,7 @@ export type Database = {
           visiting_hours: Json | null
           youtube_channel_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_enabled?: boolean | null
           contact_info?: Json | null
@@ -1787,7 +1828,7 @@ export type Database = {
           id?: string
           image_urls?: Json | null
           live_darshan_url?: string | null
-          location: Json
+          location: NonNullable<Json>
           name: string
           primary_deity?: string | null
           rating?: number | null
@@ -1809,7 +1850,7 @@ export type Database = {
           id?: string
           image_urls?: Json | null
           live_darshan_url?: string | null
-          location?: Json
+          location?: NonNullable<Json>
           name?: string
           primary_deity?: string | null
           rating?: number | null
@@ -1828,6 +1869,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           earned_at?: string | null
@@ -1852,6 +1894,7 @@ export type Database = {
           streak_contribution: boolean | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_data?: Json | null
           activity_type: Database["public"]["Enums"]["activity_type"]
@@ -1882,6 +1925,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           call_count?: number
           created_at?: string | null
@@ -1909,6 +1953,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           challenge_id: string
           completed_at?: string | null
@@ -1939,6 +1984,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content_id: string
           content_type: string
@@ -1967,6 +2013,7 @@ export type Database = {
           progress_percentage: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed?: boolean | null
           content_id: string
@@ -1998,6 +2045,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -2017,19 +2065,20 @@ export type Database = {
           fetched_at: string
           id: string
           query: string
-          results: Json
+          results: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           fetched_at?: string
           id?: string
           query: string
-          results?: Json
+          results?: NonNullable<Json>
         }
         Update: {
           fetched_at?: string
           id?: string
           query?: string
-          results?: Json
+          results?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2045,6 +2094,7 @@ export type Database = {
           spiritual_level: Database["public"]["Enums"]["spiritual_level"] | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -2098,8 +2148,11 @@ export type Database = {
         Args: { _purpose: string; _token: string }
         Returns: boolean
       }
-      ensure_spiritual_journey: { Args: never; Returns: undefined }
-      get_community_stats: { Args: never; Returns: Json }
+      ensure_spiritual_journey: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      get_community_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2107,7 +2160,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      show_limit: { Args: never; Returns: number }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
