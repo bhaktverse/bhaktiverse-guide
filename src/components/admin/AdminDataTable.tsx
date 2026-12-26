@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Search, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { serializeCsv } from "@/lib/exportSafety";
 
 export interface Column<T> {
   key: string;
@@ -58,11 +59,8 @@ export default function AdminDataTable<T extends Record<string, any>>({
 
   const exportCSV = () => {
     const headers = columns.map(c => c.label);
-    const rows = filtered.map(row => columns.map(c => {
-      const val = row[c.key];
-      return typeof val === "object" ? JSON.stringify(val) : String(val ?? "");
-    }));
-    const csv = [headers, ...rows].map(r => r.map(v => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n");
+    const rows = filtered.map(row => columns.map(c => row[c.key]));
+    const csv = serializeCsv([headers, ...rows]);
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

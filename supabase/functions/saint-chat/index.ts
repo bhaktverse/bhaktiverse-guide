@@ -19,10 +19,27 @@ function sanitizeInput(text: string, maxLength: number = 1000): string {
 
 function validateConversationHistory(history: any[]): any[] {
   if (!Array.isArray(history)) return [];
-  return history.slice(-10).map(msg => ({
-    role: msg.role === 'saint' ? 'assistant' : 'user',
-    content: sanitizeInput(String(msg.content || ''), 2000)
-  }));
+  return history.slice(-20).flatMap(msg => {
+    // Client-supplied assistant/saint turns are never trusted as model output.
+    if (!msg || msg.role !== 'user') return [];
+    const content = sanitizeInput(String(msg.content || ''), 2000);
+    return content ? [{ role: 'user', content }] : [];
+  }).slice(-10);
+}
+
+const SUPPORTED_LANGUAGES: Record<string, string> = {
+  en: 'English', english: 'English',
+  hi: 'Hindi', hindi: 'Hindi',
+  sa: 'Sanskrit', sanskrit: 'Sanskrit',
+  ta: 'Tamil', tamil: 'Tamil',
+  te: 'Telugu', telugu: 'Telugu',
+  bn: 'Bengali', bengali: 'Bengali',
+  mr: 'Marathi', marathi: 'Marathi',
+};
+
+function normalizePreferredLanguage(value: unknown): string {
+  if (typeof value !== 'string') return 'English';
+  return SUPPORTED_LANGUAGES[value.trim().toLowerCase()] || 'English';
 }
 
 serve(async (req) => {
@@ -142,7 +159,11 @@ serve(async (req) => {
     }
 
     const saintPersonality = getSaintPersonality(saint);
-    const systemPrompt = buildSystemPrompt(saint, saintPersonality, userPreferences);
+    const safePreferences = {
+      ...userPreferences,
+      language: normalizePreferredLanguage(userPreferences?.language),
+    };
+    const systemPrompt = buildSystemPrompt(saint, saintPersonality, safePreferences);
     
     const validatedHistory = validateConversationHistory(conversationHistory);
     const messages = [
@@ -205,7 +226,7 @@ serve(async (req) => {
             session_type: 'saint_specific',
             context_data: { saint_id: saintId, saint_name: saint.name },
             messages: [
-              ...conversationHistory.slice(-20),
+              ...validatedHistory,
               { role: 'user', content: sanitizedMessage, timestamp: new Date().toISOString() },
               { role: 'saint', content: aiResponse, timestamp: new Date().toISOString() }
             ],

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Search, Database, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { serializeCsv } from "@/lib/exportSafety";
 
 const TABLES = [
   "profiles", "user_roles", "subscriptions", "community_posts", "post_comments",
@@ -52,11 +53,8 @@ export default function AdminDatabase() {
   const exportCSV = () => {
     if (data.length === 0) return;
     const allCols = Object.keys(data[0]);
-    const rows = data.map(row => allCols.map(c => {
-      const v = row[c];
-      return typeof v === "object" ? JSON.stringify(v) : String(v ?? "");
-    }));
-    const csv = [allCols, ...rows].map(r => r.map(v => `"${v.replace(/"/g, '""')}"`).join(",")).join("\n");
+    const rows = data.map(row => allCols.map(c => row[c]));
+    const csv = serializeCsv([allCols, ...rows]);
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import PalmReadingReport from '@/components/PalmReadingReport';
 import { generatePalmReadingPDF } from '@/utils/pdfGenerator';
 import { usePremium } from '@/hooks/usePremium';
+import { safeHtmlLanguage } from '@/lib/exportSafety';
 
 /**
  * Dedicated print/export route for a saved palm reading.
@@ -139,7 +140,7 @@ body{background:#fff;color:#111}
 
       const safeName = (record.user_name || 'Seeker').replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '');
       const html = `<!doctype html>
-<html lang="${record.language || 'en'}">
+<html lang="${safeHtmlLanguage(record.language)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

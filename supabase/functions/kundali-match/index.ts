@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -36,7 +37,37 @@ serve(async (req) => {
   }
 
   try {
-    const { partner1, partner2 } = await req.json() as { partner1: PartnerInfo; partner2: PartnerInfo };
+    const authHeader = req.headers.get('Authorization');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!authHeader?.startsWith('Bearer ') || !supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) {
+      return new Response(JSON.stringify({ error: 'Authentication required' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: 'Authentication required' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    let body: { partner1?: PartnerInfo; partner2?: PartnerInfo };
+    try {
+      const length = Number(req.headers.get('content-length') || 0);
+      if (length > 20_000) throw new Error('body too large');
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid request body' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const { partner1, partner2 } = body || {};
     
     if (!partner1 || !partner2) {
       return new Response(JSON.stringify({ error: 'Both partner details required' }), {
@@ -44,44 +75,47 @@ serve(async (req) => {
       });
     }
     const VALID_SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+    const HINDI_SIGNS = ['मेष','वृषभ','मिथुन','कर्क','सिंह','कन्या','तुला','वृश्चिक','धनु','मकर','कुम्भ','मीन'];
     for (const p of [partner1, partner2]) {
-      if (typeof p.rashi !== 'string' || !VALID_SIGNS.includes(p.rashi) || typeof p.name !== 'string' || p.name.trim().length === 0 || p.name.length > 100) {
+      const rashiIndex = typeof p.rashi === 'string'
+        ? VALID_SIGNS.findIndex((sign) => sign.toLowerCase() === p.rashi.trim().toLowerCase())
+        : -1;
+      const birthDate = typeof p.dob === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.dob)
+        ? new Date(`${p.dob}T00:00:00Z`)
+        : null;
+      if (rashiIndex < 0 || typeof p.name !== 'string' || p.name.trim().length === 0 || p.name.length > 100 ||
+        !birthDate || Number.isNaN(birthDate.getTime()) || birthDate.toISOString().slice(0, 10) !== p.dob || birthDate.getTime() > Date.now() ||
+        (p.timeOfBirth != null && !/^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(p.timeOfBirth)) ||
+        (p.placeOfBirth != null && (typeof p.placeOfBirth !== 'string' || p.placeOfBirth.length > 120))) {
         return new Response(JSON.stringify({ error: 'Each partner needs a valid name and rashi' }), {
           status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
+      p.name = p.name.trim();
+      p.rashi = VALID_SIGNS[rashiIndex];
+      p.rashiHindi = HINDI_SIGNS[rashiIndex];
+      if (typeof p.placeOfBirth === 'string') p.placeOfBirth = p.placeOfBirth.trim();
     }
 
-    // Rate limit check
-    const authHeader = req.headers.get('Authorization');
-    if (authHeader?.startsWith('Bearer ')) {
-      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-      const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-      const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-      
-      const authClient = createClient(supabaseUrl, supabaseAnonKey, {
-        global: { headers: { Authorization: authHeader } }
+    const { data: usageCheck, error: usageError } = await serviceClient.rpc('check_and_increment_api_usage', {
+      _user_id: user.id,
+      _function_name: 'kundali-match',
+      _daily_limit: 20,
+    });
+    if (usageError || !usageCheck) {
+      console.error('Kundali usage validation failed');
+      return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
-      const { data: { user } } = await authClient.auth.getUser();
-      
-      if (user) {
-        const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
-        const { data: usageCheck } = await serviceClient.rpc('check_and_increment_api_usage', {
-          _user_id: user.id,
-          _function_name: 'kundali-match',
-          _daily_limit: 20
-        });
-        if (!usageCheck || !usageCheck.allowed) {
-          return new Response(JSON.stringify({ 
-            error: `Daily limit reached (${usageCheck?.daily_limit ?? 20} calls/day). Please try again tomorrow or upgrade to Premium.`,
-            rate_limited: true
-          }), {
-            status: 429,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
-      }
+    }
+    if (!usageCheck.allowed) {
+      return new Response(JSON.stringify({
+        error: `Daily limit reached (${usageCheck.daily_limit ?? 20} calls/day). Please try again tomorrow or upgrade to Premium.`,
+        rate_limited: true,
+      }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const gunMilan = calculateGunMilan(partner1, partner2);
@@ -141,6 +175,30 @@ Provide personalized compatibility analysis and blessing.`;
 
     if (!analysis) {
       analysis = generateFallbackAnalysis(partner1, partner2, gunMilan);
+    }
+
+    const { error: historyError } = await serviceClient.from('kundali_match_history').insert({
+      user_id: user.id,
+      partner1_name: partner1.name,
+      partner1_dob: partner1.dob,
+      partner1_rashi: partner1.rashi,
+      partner1_place: partner1.placeOfBirth || null,
+      partner1_tob: partner1.timeOfBirth || null,
+      partner2_name: partner2.name,
+      partner2_dob: partner2.dob,
+      partner2_rashi: partner2.rashi,
+      partner2_place: partner2.placeOfBirth || null,
+      partner2_tob: partner2.timeOfBirth || null,
+      total_score: gunMilan.total,
+      percentage: gunMilan.percentage,
+      gun_milan_data: gunMilan,
+      ai_analysis: analysis,
+    });
+    if (historyError) {
+      console.error('Kundali result could not be saved:', historyError.code);
+      return new Response(JSON.stringify({ error: 'Unable to save match history' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     return new Response(JSON.stringify({ gunMilan, analysis }), {

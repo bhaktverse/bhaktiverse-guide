@@ -4,6 +4,8 @@
 - [x] Run focused regression tests (18 passed) and public-page/browser checks (no page errors; signed-out admin redirected).
 - [ ] Finish authenticated admin/reward/palm/PDF write-readback verification (blocked: external user-managed Supabase cannot mint a test session).
 - [ ] Certify authoritative Kundali/Panchang accuracy (blocked: independent ephemeris fixtures and documented scoring convention not available).
+- [ ] Resolve the self-reported gamification reward issue (waiting for owner choice on unverified XP).
+- [ ] Enable leaked-password checks in external Supabase Auth (manual account-owner setting).
 
 Remaining non-certified module gaps are explicitly prioritized in ENTERPRISE_MODULE_AUDIT.md; the completed items above do not mean the platform is enterprise-ready.
 

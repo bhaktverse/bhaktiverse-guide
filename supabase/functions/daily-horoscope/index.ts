@@ -6,16 +6,41 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
+const RASHI_METADATA: Record<string, { name: string; hindi: string; ruler: string; element: string }> = {
+  aries: { name: 'Aries', hindi: 'मेष', ruler: 'Mars', element: 'Fire' },
+  taurus: { name: 'Taurus', hindi: 'वृषभ', ruler: 'Venus', element: 'Earth' },
+  gemini: { name: 'Gemini', hindi: 'मिथुन', ruler: 'Mercury', element: 'Air' },
+  cancer: { name: 'Cancer', hindi: 'कर्क', ruler: 'Moon', element: 'Water' },
+  leo: { name: 'Leo', hindi: 'सिंह', ruler: 'Sun', element: 'Fire' },
+  virgo: { name: 'Virgo', hindi: 'कन्या', ruler: 'Mercury', element: 'Earth' },
+  libra: { name: 'Libra', hindi: 'तुला', ruler: 'Venus', element: 'Air' },
+  scorpio: { name: 'Scorpio', hindi: 'वृश्चिक', ruler: 'Mars', element: 'Water' },
+  sagittarius: { name: 'Sagittarius', hindi: 'धनु', ruler: 'Jupiter', element: 'Fire' },
+  capricorn: { name: 'Capricorn', hindi: 'मकर', ruler: 'Saturn', element: 'Earth' },
+  aquarius: { name: 'Aquarius', hindi: 'कुम्भ', ruler: 'Saturn', element: 'Air' },
+  pisces: { name: 'Pisces', hindi: 'मीन', ruler: 'Jupiter', element: 'Water' },
+};
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { rashiName, rashiHindi, ruler, element, panchang } = await req.json();
-    
-    if (!rashiName) {
-      return new Response(JSON.stringify({ error: 'Rashi name required' }), {
+    let body: Record<string, unknown>;
+    try {
+      const length = Number(req.headers.get('content-length') || 0);
+      if (length > 10_000) throw new Error('body too large');
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid request body' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const rashiKey = typeof body?.rashiName === 'string' ? body.rashiName.trim().toLowerCase() : '';
+    const rashi = RASHI_METADATA[rashiKey];
+    if (!rashi) {
+      return new Response(JSON.stringify({ error: 'Valid rashi name required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -30,46 +55,67 @@ serve(async (req) => {
     const { data: cached } = await supabase
       .from('horoscope_cache')
       .select('prediction_data')
-      .eq('rashi_name', rashiName.toLowerCase())
+      .eq('rashi_name', rashiKey)
       .eq('prediction_date', today)
       .maybeSingle();
 
     if (cached?.prediction_data) {
-      console.log(`Cache hit for ${rashiName} on ${today}`);
+      console.log(`Cache hit for ${rashi.name} on ${today}`);
       return new Response(JSON.stringify({ prediction: cached.prediction_data, cached: true }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    // Rate limit check for authenticated users
+    // Public readers may use an existing published prediction or a basic
+    // fallback, but only a verified user can trigger metered AI generation.
     const authHeader = req.headers.get('Authorization');
-    if (authHeader?.startsWith('Bearer ')) {
-      const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-      const authClient = createClient(supabaseUrl, supabaseAnonKey, {
-        global: { headers: { Authorization: authHeader } }
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({
+        prediction: generateFallbackPrediction(rashi.name, rashi.hindi, rashi.ruler, rashi.element),
+        cached: false,
+        requiresSignInForAI: true,
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY');
+    if (!supabaseAnonKey) {
+      return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
-      const { data: { user } } = await authClient.auth.getUser();
-      if (user) {
-        const { data: usageCheck } = await supabase.rpc('check_and_increment_api_usage', {
-          _user_id: user.id,
-          _function_name: 'daily-horoscope',
-          _daily_limit: 20
-        });
-        if (!usageCheck || !usageCheck.allowed) {
-          return new Response(JSON.stringify({ 
-            error: `Daily limit reached (${usageCheck?.daily_limit ?? 20} calls/day). Please try again tomorrow or upgrade to Premium.`,
-            rate_limited: true
-          }), {
-            status: 429,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
-        }
-      }
+    }
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({
+        prediction: generateFallbackPrediction(rashi.name, rashi.hindi, rashi.ruler, rashi.element),
+        cached: false,
+        requiresSignInForAI: true,
+      }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+    const { data: usageCheck, error: usageError } = await supabase.rpc('check_and_increment_api_usage', {
+      _user_id: user.id,
+      _function_name: 'daily-horoscope',
+      _daily_limit: 20,
+    });
+    if (usageError || !usageCheck) {
+      console.error('Horoscope quota validation failed');
+      return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
+        status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (!usageCheck.allowed) {
+      return new Response(JSON.stringify({
+        error: `Daily limit reached (${usageCheck.daily_limit ?? 20} calls/day). Please try again tomorrow or upgrade to Premium.`,
+        rate_limited: true,
+      }), {
+        status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
-      const fallback = generateFallbackPrediction(rashiName, rashiHindi, ruler, element);
+      const fallback = generateFallbackPrediction(rashi.name, rashi.hindi, rashi.ruler, rashi.element);
       return new Response(JSON.stringify({ prediction: fallback }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -85,7 +131,7 @@ Style:
 - Warm, spiritual, guru-like tone
 - Mix of Hindi and English (Hinglish)
 - Positive and constructive guidance
-- Reference today's Panchang data when provided
+- Use only the canonical zodiac details supplied in the user message
 
 Return ONLY valid JSON in this exact format:
 {
@@ -104,11 +150,10 @@ Return ONLY valid JSON in this exact format:
 }`;
 
     const userPrompt = `Generate today's horoscope for:
-Rashi: ${rashiName} (${rashiHindi})
-Ruling Planet: ${ruler}
-Element: ${element}
+Rashi: ${rashi.name} (${rashi.hindi})
+Ruling Planet: ${rashi.ruler}
+Element: ${rashi.element}
 Date: ${todayHindi}
-${panchang ? `Panchang: Tithi - ${panchang.hindu?.tithi || 'N/A'}, Nakshatra - ${panchang.hindu?.nakshatra || 'N/A'}` : ''}
 
 Provide specific, personalized predictions.`;
 
@@ -150,20 +195,20 @@ Provide specific, personalized predictions.`;
       prediction = JSON.parse(jsonMatch[1] || content);
     } catch (parseError) {
       console.error('Parse error:', parseError);
-      prediction = generateFallbackPrediction(rashiName, rashiHindi, ruler, element);
+      prediction = generateFallbackPrediction(rashi.name, rashi.hindi, rashi.ruler, rashi.element);
     }
 
     // Save to cache (non-blocking)
     supabase
       .from('horoscope_cache')
       .upsert({
-        rashi_name: rashiName.toLowerCase(),
+        rashi_name: rashiKey,
         prediction_date: today,
         prediction_data: prediction,
       }, { onConflict: 'rashi_name,prediction_date' })
       .then(({ error }) => {
         if (error) console.error('Cache save error:', error);
-        else console.log(`Cached prediction for ${rashiName} on ${today}`);
+        else console.log(`Cached prediction for ${rashi.name} on ${today}`);
       });
 
     return new Response(JSON.stringify({ prediction, cached: false }), {

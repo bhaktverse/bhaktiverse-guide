@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
     const supa = createClient(
       Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
+      Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY")!,
       { global: { headers: { Authorization: authHeader } } },
     );
     const jwt = authHeader.replace("Bearer ", "");
@@ -75,6 +75,25 @@ Deno.serve(async (req) => {
     if (authErr || !data?.claims?.sub) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const userId = String(data.claims.sub);
+    const [rolesResult, subscriptionResult] = await Promise.all([
+      supa.from("user_roles").select("role").eq("user_id", userId),
+      supa.from("subscriptions").select("tier, status, expires_at").eq("user_id", userId).maybeSingle(),
+    ]);
+    if (rolesResult.error && subscriptionResult.error) {
+      return new Response(JSON.stringify({ error: "Premium access could not be verified" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const hasPremiumRole = !rolesResult.error && rolesResult.data?.some(({ role }) => role === "admin" || role === "moderator");
+    const subscription = subscriptionResult.data;
+    const hasActiveSubscription = !subscriptionResult.error && subscription?.status === "active" &&
+      (!subscription.expires_at || new Date(subscription.expires_at).getTime() > Date.now());
+    if (!hasPremiumRole && !hasActiveSubscription) {
+      return new Response(JSON.stringify({ error: "Premium subscription required" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
   } catch (_e) {

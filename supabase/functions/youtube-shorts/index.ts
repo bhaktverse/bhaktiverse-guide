@@ -12,7 +12,39 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { query = "krishna bhajan shorts", pageToken } = await req.json();
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 8_000) {
+      return new Response(JSON.stringify({ error: "Request too large" }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "Invalid request body" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return new Response(JSON.stringify({ error: "Invalid request" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const rawQuery = body.query;
+    if (rawQuery !== undefined && rawQuery !== null && typeof rawQuery !== "string") {
+      return new Response(JSON.stringify({ error: "Invalid query" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const query = (rawQuery || "").trim() || "krishna bhajan shorts";
+    const pageToken = body.pageToken;
+    if (query.length > 100 || (pageToken !== undefined && pageToken !== null &&
+      (typeof pageToken !== "string" || pageToken.length > 512 || !/^[A-Za-z0-9_\-.]+$/.test(pageToken)))) {
+      return new Response(JSON.stringify({ error: "Invalid search parameters" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const YOUTUBE_API_KEY = Deno.env.get("YOUTUBE_API_KEY");
     if (!YOUTUBE_API_KEY) {
       throw new Error("YOUTUBE_API_KEY not configured");
@@ -36,6 +68,41 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+    }
+
+    // Public cached videos remain browseable; only authenticated visitors may
+    // cause a new metered YouTube API request or write shared cache entries.
+    const authHeader = req.headers.get("Authorization");
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!authHeader?.startsWith("Bearer ") || !supabaseAnonKey) {
+      return new Response(JSON.stringify({ error: "Sign in to refresh video results" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { data: usageCheck, error: usageError } = await supabase.rpc("check_and_increment_api_usage", {
+      _user_id: user.id,
+      _function_name: "youtube-shorts",
+      _daily_limit: 20,
+    });
+    if (usageError || !usageCheck) {
+      console.error("Video search quota check failed");
+      return new Response(JSON.stringify({ error: "Video discovery is temporarily unavailable" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!usageCheck.allowed) {
+      return new Response(JSON.stringify({ error: "Daily video search limit reached" }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Fetch from YouTube Data API v3

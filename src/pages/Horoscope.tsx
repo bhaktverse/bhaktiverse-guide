@@ -107,17 +107,19 @@ const Horoscope = () => {
       const { data, error } = await supabase.functions.invoke('daily-horoscope', {
         body: { 
           rashiName: rashi.name,
-          rashiHindi: rashi.hindiName,
-          ruler: rashi.ruler,
-          element: rashi.element,
-          panchang: panchangData
         }
       });
 
       if (error) throw error;
       if (data?.prediction) {
         setPrediction(data.prediction);
-        toast.success(`🌟 ${rashi.hindiName} राशिफल तैयार!`);
+        if (data.requiresSignInForAI) {
+          toast.info('Sign in for an AI-generated reading; free guidance is shown here.', {
+            action: { label: 'Sign in', onClick: () => navigate('/auth') },
+          });
+        } else {
+          toast.success(`🌟 ${rashi.hindiName} राशिफल तैयार!`);
+        }
       }
     } catch (error: any) {
       console.error('Horoscope error:', error);

@@ -230,8 +230,8 @@ async function computeChart(input: ChartInput){
   };
 }
 
-function makeKey(input: ChartInput){
-  return `${input.dob}|${input.tob ?? ""}|${input.latitude ?? ""}|${input.longitude ?? ""}|${input.tzOffsetHours ?? ""}`;
+function makeKey(input: ChartInput, ownerId: string){
+  return `${ownerId}|${input.dob}|${input.tob ?? ""}|${input.latitude ?? ""}|${input.longitude ?? ""}|${input.tzOffsetHours ?? ""}`;
 }
 
 Deno.serve(async (req)=>{
@@ -254,12 +254,30 @@ Deno.serve(async (req)=>{
       status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" }
     });
 
-    const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const cacheKey = makeKey(input);
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !user) {
+      return new Response(JSON.stringify({ error: "Authentication required" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const supabase = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const cacheKey = makeKey(input, user.id);
 
     // Try cache (24h validity for transit-included payload; chart itself never changes)
     const { data: cached } = await supabase.from("astro_charts")
-      .select("chart, updated_at").eq("cache_key", cacheKey).maybeSingle();
+      .select("chart, updated_at").eq("cache_key", cacheKey).eq("user_id", user.id).maybeSingle();
     if (cached && (Date.now() - new Date(cached.updated_at).getTime() < 24*3600*1000)) {
       return new Response(JSON.stringify({ chart: cached.chart, cacheKey, cached: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json", "x-cache": "HIT" },
@@ -267,16 +285,9 @@ Deno.serve(async (req)=>{
     }
 
     const chart = await computeChart(input);
-    let ownerId: string | null = null;
-    const authHeader = req.headers.get("Authorization");
-    if (authHeader?.startsWith("Bearer ")) {
-      const { data: u } = await supabase.auth.getUser(authHeader.slice(7));
-      ownerId = u?.user?.id ?? null;
-    }
-
     await supabase.from("astro_charts").upsert({
       cache_key: cacheKey,
-      user_id: ownerId,
+      user_id: user.id,
       dob: input.dob,
       tob: input.tob ?? null,
       latitude: input.latitude ?? null,
