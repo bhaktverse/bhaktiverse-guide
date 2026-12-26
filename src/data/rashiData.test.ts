@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { RASHIS, calculateGunMilan } from "./rashiData";
 
-const byName = (n: string) => RASHIS.find((r) => r.englishName === n)!;
+const byName = (n: string) => {
+  const rashi = RASHIS.find((r) => r.englishName === n);
+  if (!rashi) throw new Error(`Missing sign ${n}`);
+  return rashi;
+};
 
 describe("Ashta Koot Gun Milan", () => {
   it("never exceeds 36 points and stays whole-numbered for every sign pair", () => {

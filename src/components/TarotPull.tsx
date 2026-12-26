@@ -107,6 +107,9 @@ ${language === 'hi' ? 'Respond in Hindi/Hinglish.' : 'Respond in English.'}`,
         }
       });
 
+      if (error || typeof data?.response !== 'string' || !data.response.trim()) {
+        throw new Error('Interpretation unavailable');
+      }
       if (data?.response) {
         setInterpretation(data.response);
         onPullComplete?.(pulledCards, data.response);

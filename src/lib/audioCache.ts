@@ -6,6 +6,7 @@
 
 export const AUDIO_CACHE_NAME = "bv-audio-v1";
 const MAX_CACHED_TRACKS = 60;
+let cacheGeneration = 0;
 
 const supported = () => typeof caches !== "undefined";
 
@@ -32,17 +33,19 @@ export async function isTrackCached(url?: string | null): Promise<boolean> {
   if (!url) return false;
   const cache = await openAudioCache();
   if (!cache) return false;
-  return !!(await cache.match(url, { ignoreVary: true, ignoreSearch: true }));
+  return !!(await cache.match(url, { ignoreVary: true }));
 }
 
 /** Download + store a track for offline playback. */
 export async function cacheAudioTrack(url: string): Promise<boolean> {
+  const generation = cacheGeneration;
   const cache = await openAudioCache();
   if (!cache) return false;
   try {
-    if (await cache.match(url, { ignoreSearch: true })) return true;
+    if (await cache.match(url, {})) return true;
     const res = await fetch(url, { mode: "cors" });
-    if (!res.ok) return false;
+    if (res.status !== 200) return false; // Partial streams are not offline downloads.
+    if (generation !== cacheGeneration) return false;
     await cache.put(url, res.clone());
     await enforceLimit(cache);
     return true;
@@ -65,7 +68,7 @@ export async function getCachedObjectUrl(url?: string | null): Promise<string | 
   const cache = await openAudioCache();
   if (!cache) return null;
   try {
-    const hit = await cache.match(url, { ignoreVary: true, ignoreSearch: true });
+    const hit = await cache.match(url, { ignoreVary: true });
     if (!hit) return null;
     const blob = await hit.blob();
     return URL.createObjectURL(blob);
@@ -78,16 +81,17 @@ export async function removeCachedTrack(url: string): Promise<boolean> {
   const cache = await openAudioCache();
   if (!cache) return false;
   try {
-    return await cache.delete(url, { ignoreSearch: true });
+    return await cache.delete(url, {});
   } catch {
     return false;
   }
 }
 
 export async function clearAudioCache(): Promise<void> {
+  cacheGeneration++;
   if (!supported()) return;
   try {
-    await caches.delete(AUDIO_CACHE_NAME);
+    await Promise.all([caches.delete(AUDIO_CACHE_NAME), caches.delete('bv-audio-runtime')]);
   } catch {
     /* noop */
   }

@@ -7,10 +7,11 @@ import { toast } from "sonner";
 
 const AdminRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading: authLoading } = useAuth();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [checked, setChecked] = useState<{ userId: string; allowed: boolean } | null>(null);
+  const isAdmin = checked?.userId === user?.id ? checked?.allowed : null;
 
   useEffect(() => {
-    setIsAdmin(null); // never carry a previous identity's result
+    setChecked(null);
     if (!user) return;
     let cancelled = false;
     const checkAdmin = async () => {
@@ -21,7 +22,7 @@ const AdminRoute = ({ children }: { children: React.ReactNode }) => {
       if (cancelled) return;
       const ok = !error && !!data;
       if (!ok) toast.error("Access denied. Admin privileges required.");
-      setIsAdmin(ok);
+      setChecked({ userId: user.id, allowed: ok });
     };
     checkAdmin();
     return () => { cancelled = true; };

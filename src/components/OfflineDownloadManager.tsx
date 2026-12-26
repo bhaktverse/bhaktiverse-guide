@@ -10,7 +10,7 @@ import {
   cacheAudioTrack, removeCachedTrack, listCachedUrls, clearAudioCache,
 } from "@/lib/audioCache";
 import { trackAudioEvent } from "@/lib/audioTelemetry";
-import { enqueueDownloads } from "@/lib/audioDownloadQueue";
+import { enqueueDownloads, clearQueue } from "@/lib/audioDownloadQueue";
 import { CloudDownload, HardDrive, Trash2, CheckCircle2, Loader2, WifiOff } from "lucide-react";
 
 export interface DownloadableTrack {
@@ -139,6 +139,7 @@ export default function OfflineDownloadManager({ tracks, playlists = [] }: Props
   };
 
   const clearAll = async () => {
+    clearQueue();
     await clearAudioCache();
     await refresh();
     toast.success("Offline audio cleared");

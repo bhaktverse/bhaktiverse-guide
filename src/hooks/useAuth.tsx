@@ -1,6 +1,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface AuthContextType {
   user: User | null;
@@ -29,9 +30,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    let authEventSeen = false;
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        if (!active) return;
+        authEventSeen = true;
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
@@ -39,34 +44,38 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         // Create profile when user signs up
         if (event === 'SIGNED_IN' && session?.user) {
           setTimeout(() => {
-            ensureUserProfile(session.user);
+            if (active) void ensureUserProfile(session.user);
           }, 0);
         }
       }
     );
 
     // Check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (!active || authEventSeen) return;
+      if (error) { setLoading(false); return; }
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+    }).catch(() => {
+      if (active && !authEventSeen) setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   const ensureUserProfile = async (user: User) => {
     try {
       // Check if profile already exists before inserting
-      const { data: existing } = await supabase
+      const { data: existing, error: lookupError } = await supabase
         .from('profiles')
         .select('id')
         .eq('user_id', user.id)
         .maybeSingle();
 
-      if (existing) return; // Profile already exists, skip
+      if (lookupError) return; // Never insert after a failed lookup.
 
-      const { error } = await supabase
+      const { error } = existing ? { error: null } : await supabase
         .from('profiles')
         .insert([
           {
@@ -95,7 +104,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) {
-      console.error('Error signing out:', error);
+      toast.error('Could not sign out. Please try again.');
     }
   };
 

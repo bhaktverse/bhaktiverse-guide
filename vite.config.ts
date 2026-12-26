@@ -64,7 +64,7 @@ export default defineConfig(({ mode }) => ({
             options: {
               cacheName: "bv-audio-runtime",
               rangeRequests: true,
-              cacheableResponse: { statuses: [0, 200, 206] },
+              cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },

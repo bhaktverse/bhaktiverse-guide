@@ -27,6 +27,7 @@ export type QueueState = {
 };
 
 let running = false;
+let generation = 0;
 let lastError: string | null = null;
 const listeners = new Set<Listener>();
 
@@ -70,6 +71,8 @@ export function getQueue(): QueueItem[] {
 }
 
 export function clearQueue() {
+  generation++;
+  lastError = null;
   write([]);
 }
 
@@ -92,6 +95,7 @@ export async function processQueue(): Promise<void> {
   if (running) return;
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
   running = true;
+  const processingGeneration = generation;
   lastError = null;
   emit();
 
@@ -105,11 +109,13 @@ export async function processQueue(): Promise<void> {
       const item = queue[0];
 
       if (await isTrackCached(item.url)) {
-        write(queue.slice(1));
+        if (processingGeneration !== generation) break;
+        write(read().filter((entry) => entry.url !== item.url));
         continue;
       }
 
       const ok = await cacheAudioTrack(item.url);
+      if (processingGeneration !== generation) break;
       if (ok) {
         trackAudioEvent({
           event_type: "cache_store",
@@ -119,10 +125,10 @@ export async function processQueue(): Promise<void> {
           outcome: "success",
           detail: { source: "background_sync" },
         });
-        write(read().slice(1));
+        write(read().filter((entry) => entry.url !== item.url));
       } else {
         const attempts = item.attempts + 1;
-        const rest = read().slice(1);
+        const rest = read().filter((entry) => entry.url !== item.url);
         if (attempts >= MAX_ATTEMPTS) {
           lastError = `Gave up on "${item.title || item.url}" after ${attempts} attempts`;
           trackAudioEvent({

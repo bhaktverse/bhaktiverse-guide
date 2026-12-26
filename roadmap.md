@@ -1,5 +1,11 @@
 # Current work
-- [ ] Enterprise-level module-wise gap audit and fixes (in progress: 5 audit agents running across frontend, edge functions, astrology, gamification/community/admin, palm/offline/print).
+- [x] Complete five module-wise investigations and record priority fixes, verification, and remaining enterprise release gates in ENTERPRISE_MODULE_AUDIT.md.
+- [x] Harden identity-scoped admin checks, session bootstrap recovery, tarot failure fallback, complete-response audio caching, cache clearing/queue cancellation, and discovery error handling.
+- [x] Run focused regression tests (18 passed) and public-page/browser checks (no page errors; signed-out admin redirected).
+- [ ] Finish authenticated admin/reward/palm/PDF write-readback verification (blocked: external user-managed Supabase cannot mint a test session).
+- [ ] Certify authoritative Kundali/Panchang accuracy (blocked: independent ephemeris fixtures and documented scoring convention not available).
+
+Remaining non-certified module gaps are explicitly prioritized in ENTERPRISE_MODULE_AUDIT.md; the completed items above do not mean the platform is enterprise-ready.
 
 - [ ] Run authenticated report/PDF checks in demanded languages (CI workflow is ready; requires GitHub `QA_STORAGE_STATE`, and current Kundali page has no PDF/language controls).
 - [ ] Verify/address Auth leaked-password protection and Postgres version findings (platform settings unavailable to this project session).
