@@ -344,50 +344,51 @@ const Dashboard = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background overflow-x-hidden">
+    <div className="dashboard-ambient relative min-h-screen overflow-x-hidden">
       <Navigation />
       
-      <div className="container mx-auto px-4 py-6 pb-24 md:pb-8 max-w-7xl">
+      <div className="relative z-10 mx-auto max-w-[1440px] px-4 py-5 pb-28 sm:px-6 sm:py-7 sm:pb-28 xl:px-8 xl:pb-10">
         {/* Breadcrumbs */}
-        <Breadcrumbs className="mb-6" />
+        <Breadcrumbs className="mb-5 text-xs sm:mb-6 sm:text-sm" />
 
         {/* Animated Content Wrapper */}
-        <div className={`space-y-5 sm:space-y-8 transition-all duration-700 ${animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+        <div className={`space-y-5 sm:space-y-7 transition-all duration-700 ${animateIn ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
         
         {/* Welcome Header */}
-        <div className="relative p-3 sm:p-6 md:p-8 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-card via-card to-card/80 border border-border/50 shadow-divine overflow-hidden animate-fade-in">
+        <div className="relative overflow-hidden rounded-[1.65rem] border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.035] p-4 shadow-xl shadow-primary/[0.035] sm:rounded-[2rem] sm:p-6 md:p-8 animate-fade-in">
           {/* Decorative elements */}
-          <div className="absolute top-0 right-0 w-32 sm:w-64 h-32 sm:h-64 bg-gradient-to-bl from-primary/10 to-transparent rounded-full -mr-16 sm:-mr-32 -mt-16 sm:-mt-32 pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-24 sm:w-48 h-24 sm:h-48 bg-gradient-to-tr from-secondary/10 to-transparent rounded-full -ml-12 sm:-ml-24 -mb-12 sm:-mb-24 pointer-events-none" />
+          <div className="pointer-events-none absolute -right-20 -top-24 h-52 w-52 rounded-full bg-primary/10 blur-3xl sm:-right-12 sm:-top-28 sm:h-72 sm:w-72" />
+          <div className="pointer-events-none absolute -bottom-28 left-1/4 h-48 w-48 rounded-full bg-secondary/10 blur-3xl sm:h-64 sm:w-64" />
+          <div className="pointer-events-none absolute right-8 top-8 hidden text-6xl text-primary/[0.07] md:block" aria-hidden="true">✺</div>
           
-          <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="relative z-10 flex flex-col items-start justify-between gap-5 md:flex-row md:items-center sm:gap-6">
             <div className="flex items-center gap-4">
-              <Avatar className="h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 shadow-divine border-2 sm:border-4 border-primary/20 ring-2 sm:ring-4 ring-primary/10 flex-shrink-0">
+              <Avatar className="h-14 w-14 flex-shrink-0 rounded-2xl border border-primary/25 shadow-lg shadow-primary/10 ring-4 ring-primary/5 sm:h-16 sm:w-16 md:h-[4.5rem] md:w-[4.5rem]">
                 <AvatarImage src={userAvatarUrl || undefined} />
-                <AvatarFallback className="bg-gradient-temple text-white text-2xl font-bold">
+                <AvatarFallback className="bg-gradient-temple text-primary-foreground text-2xl font-bold">
                   {userName.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
                <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground mb-1">
+                <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
                   <Clock className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
                   <span className="truncate">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
                 </div>
-                <h1 className="text-lg sm:text-2xl md:text-3xl font-bold truncate">
-                  <span className="text-xl sm:text-3xl mr-1 sm:mr-2">{greeting.icon}</span>
+                <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">
+                  <span className="mr-1.5 sm:mr-2">{greeting.icon}</span>
                   <span className="bg-gradient-temple bg-clip-text text-transparent">{greeting.text}</span>
                   <span className="text-foreground">, {userName}!</span>
                 </h1>
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2">
-                  <Badge variant="outline" className="bg-primary/10 border-primary/30">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Badge variant="outline" className="rounded-full border-primary/25 bg-primary/10 px-2.5">
                     <Crown className="h-3 w-3 mr-1" />
                     Level {stats.level}
                   </Badge>
-                  <Badge variant="outline" className="bg-secondary/10 border-secondary/30">
+                  <Badge variant="outline" className="rounded-full border-secondary/25 bg-secondary/10 px-2.5">
                     <Sparkles className="h-3 w-3 mr-1" />
                     {stats.xp} XP
                   </Badge>
-                  <Badge variant="outline" className={`${aiCreditsUsed >= 18 ? 'bg-destructive/10 border-destructive/30 text-destructive' : 'bg-primary/10 border-primary/30'}`}>
+                  <Badge variant="outline" className={`rounded-full px-2.5 ${aiCreditsUsed >= 18 ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border/70 bg-muted/50'}`}>
                     <Zap className="h-3 w-3 mr-1" />
                     AI: {aiCreditsUsed}/20
                   </Badge>
@@ -396,13 +397,13 @@ const Dashboard = () => {
             </div>
             
             {/* Quick Stats Card */}
-            <div className="flex items-center gap-4 sm:gap-6 bg-card/80 backdrop-blur-sm rounded-2xl p-3 sm:p-4 shadow-lotus border border-border/50 w-full md:w-auto">
-              <div className="text-center flex-1 md:flex-none px-2 sm:px-4 border-r border-border/50">
-                <div className="text-xl sm:text-2xl font-bold text-primary">{stats.currentStreak}</div>
+            <div className="flex w-full items-center gap-4 rounded-2xl border border-border/60 bg-background/45 p-3.5 backdrop-blur-sm sm:gap-6 sm:p-4 md:w-auto">
+              <div className="flex-1 border-r border-border/60 px-2 text-center md:flex-none sm:px-4">
+                <div className="text-2xl font-bold tracking-tight text-primary">{stats.currentStreak}</div>
                 <div className="text-[10px] sm:text-xs text-muted-foreground">Day Streak 🔥</div>
               </div>
-              <div className="text-center flex-1 md:flex-none px-2 sm:px-4">
-                <div className="text-xl sm:text-2xl font-bold text-secondary">{overallProgress}%</div>
+              <div className="flex-1 px-2 text-center md:flex-none sm:px-4">
+                <div className="text-2xl font-bold tracking-tight text-secondary">{overallProgress}%</div>
                 <div className="text-[10px] sm:text-xs text-muted-foreground">Today's Goal</div>
               </div>
             </div>
@@ -411,16 +412,16 @@ const Dashboard = () => {
 
         {/* Daily Sadhana Widget */}
         {todayDevotion && (
-          <Card className="overflow-hidden border-2 border-primary/20 bg-gradient-to-r from-card via-card to-primary/5">
+          <Card className="overflow-hidden rounded-[1.5rem] border-primary/20 bg-gradient-to-r from-card via-card to-primary/[0.045] shadow-lg shadow-primary/[0.025] sm:rounded-[1.75rem]">
             <div className="h-1 bg-gradient-temple" />
             <CardContent className="p-3 sm:p-5">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-temple flex items-center justify-center text-2xl sm:text-3xl shadow-divine flex-shrink-0">
+                  <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-gradient-temple text-2xl shadow-lg shadow-primary/15 sm:h-14 sm:w-14 sm:text-3xl">
                     🙏
                   </div>
                    <div className="min-w-0 flex-1">
-                    <h3 className="font-bold text-sm sm:text-base md:text-lg flex flex-wrap items-center gap-1 sm:gap-2">
+                    <h3 className="flex flex-wrap items-center gap-1.5 text-sm font-bold sm:gap-2 sm:text-base md:text-lg">
                       <Flame className="h-4 w-4 sm:h-5 sm:w-5 text-primary flex-shrink-0" />
                       <span>Daily Sadhana</span>
                       {stats.currentStreak > 0 && (
@@ -450,7 +451,7 @@ const Dashboard = () => {
                       key={action.type}
                       variant="outline"
                       size="sm"
-                      className="flex-1 min-w-0 sm:min-w-[80px] sm:flex-none gap-1 text-[10px] sm:text-xs h-9 hover:bg-primary/10 hover:border-primary/30"
+                      className="h-10 min-w-0 flex-1 gap-1 rounded-xl border-border/70 bg-background/55 text-[10px] hover:border-primary/30 hover:bg-primary/10 sm:min-w-[88px] sm:flex-none sm:text-xs"
                       disabled={sadhanaLoading === action.type}
                       onClick={async () => {
                         if (!user) return;
@@ -488,7 +489,7 @@ const Dashboard = () => {
 
         {/* Continue Your Journey */}
         {continueItems.length > 0 && (
-          <Card className="card-sacred">
+          <Card className="card-sacred rounded-[1.5rem] border-border/60 bg-card/75 sm:rounded-[1.75rem]">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <TrendingUp className="h-5 w-5 text-primary" />
@@ -526,7 +527,7 @@ const Dashboard = () => {
               {mainServices.map((service) => (
                 <Card 
                   key={service.path}
-                  className="group cursor-pointer hover:shadow-divine transition-all duration-300 hover:-translate-y-1 overflow-hidden border-2 border-transparent hover:border-primary/30 relative"
+                  className="group relative cursor-pointer overflow-hidden rounded-[1.5rem] border border-border/60 bg-card/75 transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/[0.05] sm:rounded-[1.75rem]"
                   onClick={() => navigate(service.path)}
                 >
                   <div className={`absolute inset-0 bg-gradient-to-br ${service.gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
@@ -556,7 +557,7 @@ const Dashboard = () => {
             </div>
 
             {/* Quick Actions Grid */}
-            <Card className="card-sacred">
+            <Card className="card-sacred rounded-[1.5rem] border-border/60 bg-card/75 sm:rounded-[1.75rem]">
               <CardHeader className="pb-4">
                 <div className="flex items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
@@ -586,7 +587,7 @@ const Dashboard = () => {
             {/* Bhakti Shorts - Enhanced with YouTube integration */}
             <ShortsFeed dbShorts={bhaktiShorts} />
 
-            <Card className="card-sacred overflow-hidden">
+            <Card className="card-sacred overflow-hidden rounded-[1.5rem] border-border/60 bg-card/75 sm:rounded-[1.75rem]">
               <CardHeader className="p-3 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
@@ -650,7 +651,7 @@ const Dashboard = () => {
             </Card>
 
             {/* Today's Wisdom Quote */}
-            <Card className="bg-gradient-to-r from-card via-card-sacred to-card border-primary/20 shadow-lotus overflow-hidden">
+            <Card className="overflow-hidden rounded-[1.5rem] border-primary/15 bg-gradient-to-r from-card via-card-sacred to-card shadow-lg shadow-primary/[0.025] sm:rounded-[1.75rem]">
               <CardContent className="p-4 sm:p-6 relative">
                 <div className="absolute top-0 right-0 text-6xl sm:text-8xl opacity-5 -mt-4 -mr-4">✨</div>
                 <div className="flex items-start gap-3 sm:gap-4">
@@ -677,7 +678,7 @@ const Dashboard = () => {
             {/* Progress & Events side by side on small-medium, stacked on mobile and lg */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4 sm:gap-6">
             {/* Streak & Level Card */}
-            <Card className="card-sacred overflow-hidden">
+            <Card className="card-sacred overflow-hidden rounded-[1.5rem] border-border/60 bg-card/75 sm:rounded-[1.75rem]">
               <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-4">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                   <Trophy className="h-4 w-4 sm:h-5 sm:w-5 text-amber-500" />
@@ -709,7 +710,7 @@ const Dashboard = () => {
             </Card>
 
             {/* Upcoming Events */}
-            <Card className="card-sacred overflow-hidden">
+            <Card className="card-sacred overflow-hidden rounded-[1.5rem] border-border/60 bg-card/75 sm:rounded-[1.75rem]">
               <CardHeader className="p-3 sm:p-6 pb-2 sm:pb-4">
                 <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
                   <Calendar className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />

@@ -192,7 +192,7 @@
   }
 
   /* Mobile: reserve space for fixed bottom nav + iOS safe area */
-  @media (max-width: 767px) {
+  @media (max-width: 1279px) {
     body {
       padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     }
@@ -263,6 +263,36 @@
   
   .card-sacred:hover {
     @apply shadow-divine transform -translate-y-1;
+  }
+
+  .dashboard-ambient {
+    background:
+      radial-gradient(ellipse at 9% 0%, hsl(var(--primary) / 0.075), transparent 34rem),
+      radial-gradient(ellipse at 92% 18%, hsl(var(--secondary) / 0.045), transparent 30rem),
+      hsl(var(--background));
+  }
+
+  .dashboard-ambient::before {
+    content: "";
+    position: absolute;
+    inset: 68px 0 auto;
+    height: 360px;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image: radial-gradient(hsl(var(--foreground) / 0.12) 0.65px, transparent 0.65px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(to bottom, black, transparent 88%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
   
   /* Scrollbar Styling */

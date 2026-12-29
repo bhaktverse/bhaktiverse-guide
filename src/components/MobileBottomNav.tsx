@@ -103,7 +103,7 @@ const MobileBottomNav = () => {
   return (
     <>
       <MobileSearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/95 border-t border-border/50 backdrop-blur-md safe-area-inset-bottom">
+      <div className="xl:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/95 border-t border-border/50 backdrop-blur-md safe-area-inset-bottom">
         <div className="flex justify-around items-center py-2 px-2">
           {primaryNavItems.map(({ icon: Icon, label, path }) => (
             path === null ? (
