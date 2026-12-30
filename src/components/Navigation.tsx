@@ -25,7 +25,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
-import MobileBottomNav from '@/components/MobileBottomNav';
 import GlobalSearch from '@/components/GlobalSearch';
 import NotificationCenter from '@/components/NotificationCenter';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -78,7 +77,7 @@ const Navigation = () => {
             </div>
           </div>
 
-          <div className="hidden items-center gap-1 xl:flex">
+          <div className="hidden items-center gap-1 md:flex">
             {user && (
               <Link to="/dashboard" className={menuClass(['/dashboard'])} aria-current={active('/dashboard') ? 'page' : undefined}>
                 <Home className="h-4 w-4" />
@@ -162,7 +161,6 @@ const Navigation = () => {
           </div>
         </nav>
       </header>
-      <MobileBottomNav />
     </>
   );
 };

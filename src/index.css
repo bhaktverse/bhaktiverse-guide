@@ -192,7 +192,7 @@
   }
 
   /* Mobile: reserve space for fixed bottom nav + iOS safe area */
-  @media (max-width: 1279px) {
+  @media (max-width: 767px) {
     body {
       padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
     }
